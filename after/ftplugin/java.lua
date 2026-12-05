@@ -28,6 +28,12 @@ if vim.fn.filereadable(lombok_jar) == 0 then
   lombok_jar = jdtls_dir .. "/lombok.jar"
 end
 if vim.fn.filereadable(lombok_jar) == 0 then
+  local m2_lombok = vim.fn.glob(vim.fn.expand("~/.m2/repository/org/projectlombok/lombok/*/*.jar"), false, true)
+  if #m2_lombok > 0 then
+    lombok_jar = m2_lombok[#m2_lombok]
+  end
+end
+if vim.fn.filereadable(lombok_jar) == 0 then
   vim.notify("lombok.jar nao encontrado (mason/share/jdtls/lombok.jar ou mason/packages/jdtls/lombok.jar)", vim.log.levels.ERROR)
   return
 end

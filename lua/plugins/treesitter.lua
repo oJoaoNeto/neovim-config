@@ -1,100 +1,54 @@
 return {
   {
     "nvim-treesitter/nvim-treesitter",
-    -- Usamos a branch 'master' pois ela é a versão legada compatível com Neovim 0.11
-    branch = "master", 
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
-    event = { "BufReadPost", "BufNewFile" },
-    cmd = { "TSUpdate", "TSInstall" },
-    dependencies = {
-      "nvim-treesitter/nvim-treesitter-textobjects",
-      "windwp/nvim-ts-autotag",
-    },
     config = function()
-      -- Compiladores disponíveis
-      local install_ok, install = pcall(require, 'nvim-treesitter.install')
-      if install_ok then
-        install.prefer_git = false
-        install.compilers = { "gcc", "clang" }
-      end
+      local ts = require("nvim-treesitter")
 
-      -- Proteção contra crash: Só tenta configurar se o módulo existir
-      local status, configs = pcall(require, "nvim-treesitter.configs")
-      if not status then
-        pcall(function()
-          require("nvim-treesitter").setup()
-        end)
-        return
-      end
-
-      configs.setup({
-        parser_install_dir = vim.fn.stdpath("data") .. "/site",
-        ensure_installed = {
-          "php", "javascript", "typescript", "tsx", "python", 
-          "java", "rust", "html", "css", "json", "toml", "cpp", "c", "bash", "lua", "vim", "vimdoc"
-        },
-        sync_install = false,
-        auto_install = true,
-        highlight = {
-          enable = true,
-          additional_vim_regex_highlighting = false,
-        },
-        indent = { 
-          enable = false,
-        },
-        autotag = { enable = true },
-        textobjects = {
-          select = {
-            enable = true,
-            lookahead = true,
-            keymaps = {
-              ["af"] = "@function.outer",
-              ["if"] = "@function.inner",
-              ["ac"] = "@class.outer",
-              ["ic"] = "@class.inner",
-            },
-          },
-          move = {
-            enable = true,
-            set_jumps = true,
-            goto_next_start = {
-              ["]m"] = "@function.outer",
-              ["]c"] = "@class.outer",
-            },
-            goto_previous_start = {
-              ["[m"] = "@function.outer",
-              ["[c"] = "@class.outer",
-            },
-          },
-        },
+      ts.setup({
+        install_dir = vim.fn.stdpath("data") .. "/site",
       })
 
-      -- Textobjects: select
-      local ts_select = require("nvim-treesitter-textobjects.select")
-      local ts_move   = require("nvim-treesitter-textobjects.move")
-
-      require("nvim-treesitter-textobjects").setup({
-        select = { lookahead = true },
-        move   = { set_jumps = true },
+      -- Instala os parsers desejados
+      ts.install({
+        "zig",
+        "lua",
+        "vim",
+        "vimdoc",
+        "c",
+        "markdown",
+        "markdown_inline",
+        "java",
+        "cpp",
+        "python",
+        "javascript",
+        "typescript",
+        "html",
+        "css",
+        "json",
+        "toml",
+        "bash",
+        "rust",
       })
 
-      local function sel(query)
-        return function() ts_select.select_textobject(query) end
-      end
+      -- Habilita syntax highlighting nativo do Neovim 0.12+ para filetypes suportados
+      vim.api.nvim_create_autocmd("FileType", {
+        desc = "Inicia treesitter highlighting e indentação nativos",
+        callback = function(args)
+          local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
+          if lang and pcall(vim.treesitter.start, args.buf, lang) then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
+      })
 
-      vim.keymap.set({ "x", "o" }, "af", sel("@function.outer"), { desc = "TS: outer function" })
-      vim.keymap.set({ "x", "o" }, "if", sel("@function.inner"), { desc = "TS: inner function" })
-      vim.keymap.set({ "x", "o" }, "ac", sel("@class.outer"),    { desc = "TS: outer class" })
-      vim.keymap.set({ "x", "o" }, "ic", sel("@class.inner"),    { desc = "TS: inner class" })
-
-      local function mv(method, query)
-        return function() ts_move[method](query) end
-      end
-
-      vim.keymap.set("n", "]m", mv("goto_next_start",  "@function.outer"), { desc = "TS: next function" })
-      vim.keymap.set("n", "]c", mv("goto_next_start",  "@class.outer"),    { desc = "TS: next class" })
-      vim.keymap.set("n", "[m", mv("goto_previous_start", "@function.outer"), { desc = "TS: prev function" })
-      vim.keymap.set("n", "[c", mv("goto_previous_start", "@class.outer"),    { desc = "TS: prev class" })
+      -- Seleção incremental nativa do Neovim (substituindo o módulo descontinuado)
+      vim.keymap.set("n", "<C-space>", "van", { remap = true, desc = "TS: Iniciar seleção incremental" })
+      vim.keymap.set("x", "<C-space>", "an", { remap = true, desc = "TS: Incrementar nó" })
+      vim.keymap.set("x", "<bs>", "in", { remap = true, desc = "TS: Decrementar nó" })
     end,
   },
 }
+

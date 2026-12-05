@@ -57,6 +57,30 @@ map({ 'n', 'v' }, '<leader>cf', function()
   vim.lsp.buf.format({ async = true })
 end, { desc = 'Formatar código (LSP)' })
 
+-- zig Keymaps
+map("n", "<leader>zb", ":!zig build<CR>", { desc = "Zig build" })
+map("n", "<leader>zr", ":!zig build run<CR>", { desc = "Zig build run" })
+map("n", "<leader>zt", ":!zig build test<CR>", { desc = "Zig build test" })
+
+-- Executar o arquivo atual
+map("n", "<leader>zx", function()
+  local file = vim.fn.expand("%")
+  vim.cmd("!zig run " .. file)
+end, { desc = "Zig run current file" })
+
+-- Testar o arquivo atual
+map("n", "<leader>zT", function()
+  local file = vim.fn.expand("%")
+  vim.cmd("!zig test " .. file)
+end, { desc = "Zig test current file" })
+
+-- Iniciar Debugger (DAP) para Zig
+map("n", "<leader>zd", function()
+  require("dap").continue()
+end, { desc = "Zig: Iniciar Debug (DAP Continue)" })
+
+
+
 -- ==============================================================================
 -- 5. BUSCA, SUBSTITUIÇÃO E DELEÇÃO POR EXPRESSÃO REGULAR (REGEX)
 -- ==============================================================================

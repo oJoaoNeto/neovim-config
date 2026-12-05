@@ -10,12 +10,18 @@ return {
       "neovim/nvim-lspconfig",
       "hrsh7th/cmp-nvim-lsp",
     },
-    
+
     init = function()
       vim.diagnostic.config({
         update_in_insert = false,
         severity_sort = true,
         virtual_text = true,
+        signs = true,
+        underline = true,
+        float = {
+          border = "rounded",
+          source = true,
+        },
       })
 
       local diagnostic_opts = { noremap = true, silent = true, desc = "Diagnostics" }
@@ -24,6 +30,9 @@ return {
       vim.keymap.set("n", "]d", vim.diagnostic.goto_next, diagnostic_opts)
 
       vim.lsp.inlay_hint.enable(false)
+
+      -- Alias para LspInfo no Neovim 0.12+
+      vim.api.nvim_create_user_command("LspInfo", "checkhealth vim.lsp", { desc = "Status do LSP (alias para :checkhealth vim.lsp)" })
 
       local ruff_fmt_grp = vim.api.nvim_create_augroup("RuffFormatOnSave", { clear = true })
 
@@ -45,6 +54,29 @@ return {
           bmap("n", "<leader>rn", vim.lsp.buf.rename, "LSP: Rename")
           bmap("n", "<leader>ka", vim.lsp.buf.code_action, "LSP: Code Action")
           bmap("n", "<leader>D", vim.lsp.buf.type_definition, "LSP: Type Definition")
+
+          -- Document Highlight: destaca todas as ocorrências do símbolo sob o cursor com as cores do tema
+          --[[ if client and client:supports_method("textDocument/documentHighlight") then
+            local highlight_grp = vim.api.nvim_create_augroup("LspDocumentHighlight_" .. bufnr, { clear = true })
+            vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
+              group = highlight_grp,
+              buffer = bufnr,
+              callback = vim.lsp.buf.document_highlight,
+            })
+            vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+              group = highlight_grp,
+              buffer = bufnr,
+              callback = vim.lsp.buf.clear_references,
+            })
+            vim.api.nvim_create_autocmd("LspDetach", {
+              group = vim.api.nvim_create_augroup("LspDocumentHighlightDetach_" .. bufnr, { clear = true }),
+              buffer = bufnr,
+              callback = function()
+                pcall(vim.lsp.buf.clear_references)
+                pcall(vim.api.nvim_clear_autocmds, { group = "LspDocumentHighlight_" .. bufnr })
+              end,
+            })
+          end ]]
 
           if client and client.name == "ruff" then
             client.server_capabilities.hoverProvider = false
@@ -238,6 +270,19 @@ return {
           "--query-driver=/usr/bin/gcc,/usr/bin/g++,/usr/bin/clang,/usr/bin/clang++",
         },
       })
+
+      vim.lsp.config("zls", {
+        capabilities = capabilities,
+        settings = {
+          zls = {
+            enable_snipets = true,
+            enable_autofix = true,
+            enable_import_detection = true,
+            warn_style = true,
+          },
+        },
+      })
+
       vim.lsp.config("arduino",{
         capabilities = capabilities
       })
@@ -250,6 +295,7 @@ return {
 
       -- Instala e auto-enable (via vim.lsp.enable) — exclui jdtls (você usa no ftplugin)
       local ensure = {
+        "jdtls",
         "lua_ls",
         -- "basedpyright",
         "pyrefly",
@@ -264,6 +310,7 @@ return {
         "emmet_ls",
         "rust_analyzer",
         "intelephense",
+        "zls",
       }
 
       require("mason-lspconfig").setup({
